@@ -1,0 +1,7 @@
+Show information about the current session
+
+Usage: pass-cli info [OPTIONS]
+
+Options:
+  -o, --output <OUTPUT>  Output format [possible values: human, json]
+  -h, --help             Print help

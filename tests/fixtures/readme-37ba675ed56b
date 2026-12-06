@@ -1,0 +1,147 @@
+<p align="center"><img src="images/logo.png" alt="tackroom: a plank door, its iron hasp held by a closed red padlock" width="220"></p>
+
+# tackroom
+
+[![CI](https://img.shields.io/github/actions/workflow/status/jerrydboonstra/tackroom/tests.yml?label=CI)](https://github.com/jerrydboonstra/tackroom/actions/workflows/tests.yml) [![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) [![release](https://img.shields.io/github/v/release/jerrydboonstra/tackroom)](https://github.com/jerrydboonstra/tackroom/releases) [![CodeQL](https://img.shields.io/github/actions/workflow/status/jerrydboonstra/tackroom/codeql.yml?label=CodeQL)](https://github.com/jerrydboonstra/tackroom/actions/workflows/codeql.yml)
+
+What changed in each release: [CHANGELOG.md](CHANGELOG.md)
+
+**One way for scripts and agents to ask for a secret, from any password manager.**
+
+You name each secret once and say where it lives. Scripts and agents then ask tackroom for it by name. 1Password and Proton Pass are built in, and any manager with a command line works through the command store: see [which managers](#password-managers). Switch managers, or use several, and nothing that asks has to change. `tackroom run` gives a secret only to the one command that needs it, and masks it in what that command prints.
+
+A tack room is the locked room where a ranch keeps its valuable gear.
+
+## Password managers
+
+| Manager | Support | Gap | Expected effort | Next |
+| --- | --- | --- | --- | --- |
+| 1Password | ✅ Full | | | |
+| Proton Pass | ✅ Full | | | |
+| pass (password-store) | ◐ Partial | gpg-agent must have the passphrase cached, or it prompts | ●○○○ | contributions welcome |
+| macOS Keychain | ◐ Partial | the "allow access" prompt can stall a script | ●●○○ | planned |
+| KeePassXC | ◐ Partial | asks for the database password, unless you use a key file | ●●○○ | contributions welcome |
+| Bitwarden | ◐ Partial | you run bw unlock first, and keep its session key | ●●●○ | contributions welcome |
+| Linux Secret Service | ◐ Partial | needs an unlocked keyring; headless servers have none by default | ●●●● | contributions welcome |
+| Anything else with a CLI | ◐ Partial | you handle any login | — | contributions welcome |
+
+- **Full:** tackroom reads the store itself and gives clear errors; it uses the store's own login (a token, or the app's sign-in).
+- **Partial:** it works through the command store: you name the command that prints the secret and handle unlocking.
+- **Expected effort:** ●○○○ to ●●●● is the work to reach full.
+- **Add one:** a full store is one file in `lib/tackroom/stores/`; contributions welcome.
+
+## Use it from your tool
+
+Say where a scope's secret lives in `~/.config/tackroom/config`, which only you may write:
+
+```
+scope.<scope>.store=command
+scope.<scope>.ref=<a command that prints the value>
+scope.<scope>.env=<VARIABLE, for run>
+```
+
+A scope name is lower-case letters, digits and `-`, starts with a letter, and may not end in `-login`.
+
+The stores:
+
+- **command:** `ref` is a command of your own that prints the value. It gets no input, so it must not stop to ask you anything. `bw` reads its session from `BW_SESSION`. For example, one of:
+
+```
+scope.<scope>.ref=pass show <name> | head -n 1
+scope.<scope>.ref=security find-generic-password -s <service> -a <account> -w
+scope.<scope>.ref=keepassxc-cli show -q -a Password --no-password -k <key file> <database> <entry>
+scope.<scope>.ref=bw get password <item>
+scope.<scope>.ref=secret-tool lookup <attribute> <value>
+```
+
+- **onepassword:** `ref` is a 1Password secret reference, read with `op`:
+
+```
+scope.<scope>.store=onepassword
+scope.<scope>.ref=op://<vault>/<item>/<field>
+scope.<scope>.env=<VARIABLE, for run>
+scope.<scope>.login-env=<VARIABLE holding a service account token; leave the line out to use op's own sign-in>
+```
+
+- **proton-pass:** `ref` is a Proton Pass reference with a field, read with `pass-cli`, which logs in with a personal access token.
+
+```
+scope.<scope>.store=proton-pass
+scope.<scope>.ref=pass://<share-id>/<item-id>/<field>
+scope.<scope>.env=<VARIABLE, for run>
+scope.<scope>.login-env=<VARIABLE holding the personal access token>
+```
+
+**A token kept in a file works too.**
+
+- **In the config:** write `login-file=<absolute path>` in place of `login-env`, for either store.
+- **The file:** it must be yours alone (mode 600 or 400), and its first line is the token.
+- **Who gets it:** only the call that logs in.
+
+A token made with 'Use for AI agent' ticked makes pass-cli require PROTON_PASS_AGENT_REASON on every call; tackroom sets it for you (to your own value if you set one, else `tackroom: scope <scope>`).
+
+Then ask for the value, or hand it to one command with the value masked in what it prints:
+
+```sh
+tackroom get <scope>
+tackroom run <scope>[,<scope>...] -- <command> [arguments]
+```
+
+Name several scopes with commas to give one command several secrets, each in its own variable.
+
+Exit 3 from `get` means the scope is not set up, so your tool can fall back to its own setting. The exit codes, the error line, `run`'s rules and what its masking does not do are in [the contract](docs/contract.md); the words are in [the glossary](docs/glossary.md).
+
+## Manager-specific features
+
+Each of these works with the one manager its heading names.
+
+### Proton Pass: keep a new token
+
+On a Mac, copy the whole block Proton Pass shows for a new personal access token, then run `tackroom capture`. It leaves only the token on the clipboard, ready to paste. 60 seconds later it clears the clipboard, if the token is still there.
+
+## Install
+
+tackroom runs on macOS and on Linux (GNU coreutils 8.30 or newer) with bash 3.2 or newer; a store that logs in needs `perl`.
+
+Clone https://github.com/jerrydboonstra/tackroom, then in its folder:
+
+```sh
+make install
+```
+
+This copies tackroom to `~/.local/share/tackroom` and links `~/.local/bin/tackroom` to it, so `~/.local/bin` must be on your `PATH`. Without `make`, run `./install.sh`. Run it again after you update the clone.
+
+If `~/.local/bin/tackroom` is something else, nothing is installed. `make install FORCE=1`, or `./install.sh --force`, replaces it.
+
+## Move from one store to another
+
+Mark the store you are leaving, naming its replacement:
+
+```
+store.<store>.deprecated=<replacement store>
+```
+
+`get` and `run` keep working on its scopes, and print one line on stderr before they read the store: `tackroom: scope <scope> uses deprecated store <store>; move it to <replacement>`. An empty value marks nothing.
+
+`tackroom status` prints one line for each scope in the config or in a `TACKROOM_<SCOPE>_STORE` variable, `<scope> <store> <state>`:
+
+- **deprecated:** still on a deprecated store. Its value is not read, and the warning line above comes on stderr.
+- **moved-ok** or **moved-failed:** on a store that a deprecated store names as its replacement. The value is read and thrown away, to show that it still can be; nothing the store says is shown, so run `tackroom get` to find out why one failed.
+- **ok:** neither. The value is not read.
+
+A store that is both deprecated and another one's replacement counts as deprecated.
+
+A scope set up wrong that is neither deprecated nor moved, and a config key whose scope name breaks the name rule, get the usual error line instead of a status line, and the rest are still listed. `status` exits 1 when any scope is deprecated, failed or set up wrong, and 0 otherwise. tackroom copies nothing between stores.
+
+## License
+
+[Apache License 2.0](LICENSE).
+
+<p>
+  <a href="https://github.com/jerrydboonstra/imagegen">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jerrydboonstra/imagegen/imagegen-v0.3.0/docs/assets/built-with-imagegen-dark.svg">
+      <img src="https://raw.githubusercontent.com/jerrydboonstra/imagegen/imagegen-v0.3.0/docs/assets/built-with-imagegen-light.svg" alt="Logo made with imagegen" width="148" height="48">
+    </picture>
+  </a>
+</p>
