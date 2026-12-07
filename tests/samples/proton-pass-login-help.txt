@@ -1,0 +1,7 @@
+Log in (defaults to web login)
+
+Usage: pass-cli login [OPTIONS]
+
+Options:
+      --pat <PAT>  Personal access token (format: pst_<token>::<key>)
+  -h, --help       Print help

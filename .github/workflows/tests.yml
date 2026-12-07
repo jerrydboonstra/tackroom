@@ -1,0 +1,35 @@
+# The published repo's tests, behind the README's CI badge: `make test` on pull requests and pushes to main, and the bash32
+# check on a macOS runner, where /bin/bash is 3.2. Every job carries the repository guard, so a run anywhere else is skipped
+# and uses no runner.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.repository == 'jerrydboonstra/tackroom'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false # nothing after the checkout uses this job's token
+      - name: Tests
+        run: make test
+  bash32:
+    if: github.repository == 'jerrydboonstra/tackroom'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false # nothing after the checkout uses this job's token
+      - name: bash32 check
+        run: BASH32_REQUIRED=1 /bin/bash tests/integration/bash32.sh

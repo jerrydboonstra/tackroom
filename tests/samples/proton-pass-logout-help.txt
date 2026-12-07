@@ -1,0 +1,7 @@
+Log out of the current session
+
+Usage: pass-cli logout [OPTIONS]
+
+Options:
+      --force  Force logout even if remote logout fails
+  -h, --help   Print help

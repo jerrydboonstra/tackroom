@@ -1,0 +1,7 @@
+0	value	
+3	not-set-up	tackroom: scope <scope> not set up
+1	error	tackroom: store <store> scope <scope>: <reason>
+1	internal	tackroom: internal error at <file>:<line>
+1	code-lost	tackroom: store - scope -: the command's exit code was not read
+0	deprecated	tackroom: scope <scope> uses deprecated store <store>; move it to <replacement>
+1	usage	tackroom: usage: tackroom get <scope> | tackroom run <scope>[,<scope>...] -- <command> | tackroom status | tackroom capture
