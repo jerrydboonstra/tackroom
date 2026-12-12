@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4 (2026-12-11)
+
+### Repository
+- REVIEW.md tells a code review of tackroom to read docs/contract.md first, and counts as Important any change that breaks a promise there or in the README. It also lists what a review skips and what it always checks.
+
 ## 0.3.2 (2026-12-06)
 
 ### Stores
