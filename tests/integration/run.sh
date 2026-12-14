@@ -113,6 +113,16 @@ printf 'aaa\n' > "$T/aaa"; conf "$(scope aaa AAA "$T/aaa")"
 # shellcheck disable=SC2016 # the single-quoted text is meant as it is
 run run aaa -- sh -c 'echo "${AAA}a"'
 check "a value that overlaps itself one character on (aaa in aaaa)" "$(same "$T/out" $'***\n')" yes
+# one long line that holds a value, as minified JSON can be: masked a stretch at a time, it takes about as long as one
+# without a value. Rebuilt a character at a time it took over 30 s on a Mac at this length; the limit leaves slow
+# runners room
+conf "$(scope one ONE "$T/a")"
+long_at=$(date +%s)
+# shellcheck disable=SC2016 # the single-quoted text is meant as it is
+run run one -- awk 'BEGIN { s = "x"; while (length(s) < 640000) s = s s; printf "%s%s\n", substr(s, 1, 640000), ENVIRON["ONE"] }'
+long_took=$(($(date +%s) - long_at))
+check "a 640 KB line that holds a value: masked" "$rc|$(wc -c < "$T/out" | tr -d ' ')|$(tail -c 4 "$T/out" | tr -d '\n')|$(grep -c x "$T/out")" "0|640004|***|1"
+check "and in under 15 seconds" "$([ "$long_took" -lt 15 ] && echo yes || echo "${long_took}s")" yes
 
 echo "== stdin and arguments go to the command"
 conf "$(scope one ONE "$T/a")"

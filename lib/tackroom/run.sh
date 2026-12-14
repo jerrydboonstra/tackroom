@@ -12,8 +12,8 @@ tk_env_ok() {
 
 # tk_filter: stdin to stdout, line by line, with every value in tk_mask_1..tk_mask_<tk_mask_n> as ***. Every match of
 # every value is marked before any is replaced, so values that overlap leave no part behind. tk_mask_end is the mark
-# tackroom writes after the command: it is dropped, and a line it ends keeps no newline.
-# debt: a line is rebuilt a character at a time once it holds a value; mask by stretches if long lines get slow
+# tackroom writes after the command: it is dropped, and a line it ends keeps no newline. A line that holds a value is
+# rebuilt a stretch at a time, so a long one (minified JSON, say) takes about as long as one without a value.
 tk_filter() {
   LC_ALL=C exec awk '
     BEGIN { n = ENVIRON["tk_mask_n"] + 0; for (i = 1; i <= n; i++) v[i] = ENVIRON["tk_mask_" i]; end = ENVIRON["tk_mask_end"] }
@@ -33,10 +33,11 @@ tk_filter() {
         }
       }
       if (found) {
-        out = ""
-        for (k = 1; k <= length(line); k++)
-          if (!(k in hit)) out = out substr(line, k, 1)
-          else if (!((k - 1) in hit)) out = out "***"
+        out = ""; len = length(line); k = 1
+        while (k <= len) {
+          if (k in hit) { out = out "***"; while (k <= len && (k in hit)) k++ }
+          else { s = k; while (k <= len && !(k in hit)) k++; out = out substr(line, s, k - s) }
+        }
         line = out
       }
       printf "%s%s", line, nl
