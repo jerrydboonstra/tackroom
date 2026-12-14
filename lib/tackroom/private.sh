@@ -12,10 +12,14 @@
 # one that grants something (macOS gives every home folder an entry that only denies). macOS's `ls -le` lists the entries
 # under each path's line; GNU ls has no -e and marks a path with an ACL by a + after its mode. An ls that fails counts as
 # an entry.
+# tk_ls and tk_stat: on macOS its own, by path. A GNU coreutils first on PATH (Homebrew's gnubin) has an ls with no -e,
+# whose + cannot tell the entry that only denies, on every home folder, from one that grants, and a stat that reads -f
+# as --file-system: each would refuse every config and token file. On Linux the ones on PATH.
+if [ -d /proc/self/fd ]; then tk_ls=ls tk_stat=stat; else tk_ls=/bin/ls tk_stat=/usr/bin/stat; fi
 tk_acl() {
   local tk_kind=$1 tk_out tk_line tk_mode
   shift
-  if tk_out=$(ls -lde -- "$@" 2>/dev/null); then
+  if tk_out=$("$tk_ls" -lde -- "$@" 2>/dev/null); then
     while IFS= read -r tk_line; do
       case $tk_line in
         ' '[0-9]*': '*) [ "$tk_kind" = folder ] && [[ $tk_line != *' allow '* ]] || return 0 ;;
@@ -23,7 +27,7 @@ tk_acl() {
     done <<< "$tk_out"
     return 1
   fi
-  tk_out=$(ls -ld -- "$@" 2>/dev/null) || return 0
+  tk_out=$("$tk_ls" -ld -- "$@" 2>/dev/null) || return 0
   while IFS= read -r tk_line; do
     tk_mode=${tk_line%% *}
     [ "${tk_mode:10:1}" != + ] || return 0
@@ -98,7 +102,7 @@ check_parents() {
 
 # tk_id <path>: "<inode> <device>" of the path itself, no link followed (GNU stat on Linux, BSD stat elsewhere)
 tk_id() {
-  if [ -d /proc/self/fd ]; then stat -c '%i %d' -- "$1"; else stat -f '%i %d' -- "$1"; fi
+  if [ -d /proc/self/fd ]; then "$tk_stat" -c '%i %d' -- "$1"; else "$tk_stat" -f '%i %d' -- "$1"; fi
 }
 
 # check_open <fd> <inode device>: 0 when the open descriptor <fd> is that file. Linux: stat of /proc/self/fd/<fd> by the
@@ -108,7 +112,7 @@ tk_id() {
 check_open() {
   local tk_got tk_pid tk_line tk_ino='' tk_dev='' tk_lsof
   if [ -d /proc/self/fd ]; then
-    tk_got=$(stat -L -c '%i %d' "/proc/self/fd/$1" 2> /dev/null) || return 1
+    tk_got=$("$tk_stat" -L -c '%i %d' "/proc/self/fd/$1" 2> /dev/null) || return 1
   else
     # shellcheck disable=SC2016 # the sh expands $PPID
     # /bin/sh by its path: a PATH may have no sh
