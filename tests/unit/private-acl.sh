@@ -31,6 +31,7 @@ tk_ls=$tk_mac_ls
 echo "== macOS: a GNU ls and stat first on PATH are not the ones asked"
 if [ ! -d /proc/self/fd ]; then
   # stubs that behave as GNU's do here: ls refuses -e and marks every path with +, stat reads -f as --file-system
+  # shellcheck disable=SC2016 # the stub's own variables, expanded when it runs
   printf '#!/bin/sh\ncase $1 in *e*) exit 2 ;; esac\nfor p; do case $p in -*) continue ;; esac; echo "drwx------+ 1 u g 2 Jan 1 00:00 $p"; done\n' > "$T/gnu/ls"
   printf '#!/bin/sh\necho "stat: cannot read file system information for %%i %%d" >&2; exit 1\n' > "$T/gnu/stat"
   chmod 755 "$T/gnu/ls" "$T/gnu/stat"

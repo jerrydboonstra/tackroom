@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.5 (2026-12-29)
+
+### Commands
+- On a Mac with GNU coreutils first on PATH, `get`, `run` and `status` work again: tackroom's file checks use macOS's own `ls` and `stat`.
+- `run` masks a very long line quickly. A 640 KB line holding a value took about 30 seconds on a Mac and now takes under one.
+- `run` given the same scope twice now says the scope is named twice, not that another scope names the same variable.
+
+### Install
+- `install.sh` copies from `lib/tackroom` only `.sh` and `.pl` files, none starting with a dot, so it no longer copies an editor backup or a `.DS_Store` there.
+
 ## 0.3.4 (2026-12-11)
 
 ### Repository
