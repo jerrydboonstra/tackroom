@@ -70,6 +70,7 @@ run_scopes() {
     [ -n "$env" ] || die "$store" "$tk_name" "no env variable is set for run"
     tk_env_ok "$env" || die "$store" "$tk_name" "env is not a variable name run can set"
     for ((tk_j = 0; tk_j < tk_n; tk_j++)); do
+      [ "${tk_names[tk_j]}" != "$tk_name" ] || die "$store" "$tk_name" "the scope is named twice"
       [ "${tk_envs[tk_j]}" != "$env" ] || die "$store" "$tk_name" "another scope names the same variable"
     done
     # shellcheck disable=SC2154 # set by bin/tackroom, which sources this file

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs tackroom's contract and unit tests under bash 3.2 (macOS's /bin/bash), which tackroom must keep working on. Elsewhere
-# it says it skipped. With BASH32_REQUIRED=1 (set by the CI jobs that mean to run it), a bash that isn't 3.2 fails the
-# check instead, naming the version it found. BASH32_BIN names the bash to use (default /bin/bash), for its own test.
+# Runs a list of tackroom's integration suites under bash 3.2 (macOS's /bin/bash), which tackroom must keep working on.
+# Elsewhere it says it skipped. With BASH32_REQUIRED=1 (set by the CI jobs that mean to run it), a bash that isn't 3.2
+# fails the check instead, naming the version it found. BASH32_BIN names the bash to use (default /bin/bash), for its own test.
 # Usage: tests/integration/bash32.sh
 set -u
 root=$(cd "$(dirname "$0")/../.." && pwd)

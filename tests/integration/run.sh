@@ -143,7 +143,7 @@ check "a command that is not there: 127" "$rc" 127
 check "tackroom writes nothing in the temporary folder" "$(ls -A "$T/tmp")" ""
 
 echo "== a scope that is not set up: exit 3, nothing starts"
-for list in absent one,absent absent,one; do
+for list in absent one,absent absent,one absent,absent; do
   conf "$(scope one ONE "$T/a")"
   run run "$list" -- sh -c "$mark"
   check "$list: exit 3, the one line, not started" "$rc|$(same "$T/err" $'tackroom: scope absent not set up\n')|$(same "$T/out" "")|$(started)" "3|yes|yes|not-started"
@@ -180,7 +180,15 @@ for bad in '' 'A B' 1X 'A=B' 'A;true' tk_x RANDOM UID; do
 done
 conf "$(scope one SAME "$T/a")" "$(scope two SAME "$T/b")"
 run run one,two -- sh -c "$mark"; errs "two scopes naming one variable" command two
-run run one,one -- sh -c "$mark"; errs "one scope twice" command one
+check "two scopes naming one variable: the words" "$(same "$T/err" $'tackroom: store command scope two: another scope names the same variable\n')" yes
+# twice <name> <list>: the refusal of a scope named twice, in its words
+twice() {
+  run run "$2" -- sh -c "$mark"; errs "$1" command one
+  check "$1: the words say so" "$(same "$T/err" $'tackroom: store command scope one: the scope is named twice\n')" yes
+}
+twice "one scope twice" one,one
+conf "$(scope one ONE "$T/a")" "$(scope two TWO "$T/b")"
+twice "one scope twice with another between" one,two,one
 conf "$(scope one ONE "$T/a")" "$(scope multi MULTI "$T/n")"
 run run one,multi -- sh -c "$mark"; errs "a value that holds a newline" command multi
 check "a value with a newline: not shown" "$(grep -c lines "$T/err")" 0

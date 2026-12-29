@@ -50,6 +50,20 @@ check "the command is a link to the installed script" "$(readlink "$link")" "$re
 check "get through it prints the value" "$(works)" fake-installed-value
 check "every file of lib/tackroom is installed as it is" "$(diff -r "$R/lib/tackroom" "$H/.local/share/tackroom/lib/tackroom" 2>&1)" ""
 
+echo "== only tackroom's own files are installed"
+# a copy of the clone with what an editor or a file browser leaves behind; the list is taken before they are planted
+S=$T/stray; mkdir -p "$S"; cp -R "$R/bin" "$R/lib" "$R/install.sh" "$S/"  # bash-only: install.sh installs the bash build
+# libfiles <folder>: the files of its lib/tackroom
+libfiles() { (cd "$1" && find lib/tackroom -type f | LC_ALL=C sort); }
+own=$(libfiles "$S")  # bash-only: install.sh installs the bash build
+for stray in .DS_Store 'run.sh~' .run.sh.swp stores/command.sh.bak .hidden.sh .old/run.sh stores/.old/lock.pl; do
+  f=$S/lib/tackroom/$stray; mkdir -p "${f%/*}"; echo stray > "$f"  # bash-only: install.sh installs the bash build
+done
+R_kept=$R; R=$S; fresh; install; R=$R_kept
+check "exit 0" "$rc" 0
+check "the installed lib files are the clone's own, and no stray" "$(libfiles "$H/.local/share/tackroom")" "$own"
+fresh; install
+
 echo "== a second run"
 # an old time on every installed file, so a rewrite within the same second still shows
 find "$H/.local" -type f -exec touch -t 202001010000 {} +

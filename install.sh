@@ -31,7 +31,8 @@ link=$HOME/.local/bin/tackroom
 
 # all the refusals come before the first write
 [ -f "$here/bin/tackroom" ] && [ -f "$here/lib/tackroom/run.sh" ] || die "run this from tackroom's own folder"
-files=$(cd "$here" && echo bin/tackroom && find lib/tackroom -type f) || die "could not list tackroom's files"
+# from lib/tackroom only its own kinds of file, so nothing an editor or a file browser left there is installed
+files=$(cd "$here" && echo bin/tackroom && find lib/tackroom -name '.*' -prune -o -type f \( -name '*.sh' -o -name '*.pl' \) -print) || die "could not list tackroom's files"
 [ ! -d "$link" ] || [ -L "$link" ] || die "$link is a folder; move it away first"
 if { [ -e "$link" ] || [ -L "$link" ]; } && [ "$(readlink "$link" || true)" != "$real" ]; then
   [ $force = yes ] || die "$link is there and is not tackroom's link; run make install FORCE=1, or ./install.sh --force"
