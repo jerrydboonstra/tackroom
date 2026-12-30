@@ -1,6 +1,6 @@
-# The published repo's tests, behind the README's CI badge: `make test` on pull requests and pushes to main, and the bash32
-# check on a macOS runner, where /bin/bash is 3.2. Every job carries the repository guard, so a run anywhere else is skipped
-# and uses no runner.
+# The published repo's tests, behind the README's CI badge: `make test` on pull requests and pushes to main, on Linux (test)
+# and on a Mac (macos), and the bash32 check on a macOS runner, where /bin/bash is 3.2. Every job carries the repository
+# guard, so a run anywhere else is skipped and uses no runner.
 name: CI
 
 on:
@@ -33,3 +33,33 @@ jobs:
           persist-credentials: false # nothing after the checkout uses this job's token
       - name: bash32 check
         run: BASH32_REQUIRED=1 /bin/bash tests/integration/bash32.sh
+  macos:
+    if: github.repository == 'jerrydboonstra/tackroom'
+    runs-on: macos-15
+    timeout-minutes: 30 # longer than on Linux: bash32.sh runs here too, so 18 integration suites run twice, and a run that fails throughout took 24
+    steps:
+      - name: macOS, bash and disk # first, so the log starts with them
+        run: |
+          echo "macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion))"
+          echo "bash $(bash -c 'echo "$BASH_VERSION"') at $(command -v bash)"
+          # asked of the checkout's disk and of the temp folder's, where the tests write
+          for d in "$PWD" "${TMPDIR:-/tmp}"; do
+            t=$(mktemp -d "${d%/}/case.XXXXXX")
+            : > "$t/a"
+            if [ -e "$t/A" ]; then echo "$d ignores letter case"; else echo "$d does not ignore letter case"; fi
+            rm -rf "$t"
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false # nothing after the checkout uses this job's token
+      - name: Install timeout # tests/integration/env-inputs.sh calls it, and macOS 15 has none
+        run: |
+          brew install coreutils
+          command -v timeout
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+      - name: Tests
+        run: |
+          # make test runs the bash on PATH: another one there would pass what 3.2 cannot run
+          bash -c '[ "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}" = 3.2 ]' || { echo "the bash on PATH is not macOS's 3.2"; exit 1; }
+          make test
