@@ -46,6 +46,7 @@ check "the glossary defines service account token" \
 check "the glossary defines vault" \
   "$(between "$root/docs/glossary.md" '## vault' '## bootstrap token' | head -n 1)" \
   "A container in a secrets store that you can grant a [bootstrap token](#bootstrap-token) access to."
+[ -f "$root/dev-only.txt" ] || { echo "skipped: no dev-only.txt here, so what stays exported is not checked"; exit $fail; }
 # The export list treats a trailing / as a folder, and other entries as globs crossing / (export-tree.sh).
 for page in "$root"/docs/*.md; do
   kept=yes
